@@ -41,3 +41,12 @@ This is a browser prototype, not a GDevelop project and not an Android APK. It h
 - Blacksmith gains profession XP by building a forge, smelting bars, and crafting gear.
 - Hunter is listed as a selectable profession; hunting XP will become active when wildlife and creatures are added.
 - Profession selection and XP are saved with the local world. Every 20 XP increases the profession level.
+
+
+## Blacksmith profession and visual gear designs
+
+- Blacksmith is now required to build/use the forge, smelt materials, and craft every sword and armor set. Other professions are blocked from these actions.
+- The Blacksmith must craft a Smithing Hammer (2 wood + 3 iron ingots) before making weapons and armor.
+- Precision Forge Tongs (2 iron ingots + 1 copper ingot) are required for steel and rare-bar smelting.
+- Crafted tools are shown on the player and their ownership is saved locally.
+- Sword and armor tiers now receive distinct accent colors, chest emblems, helmet crests, and tier-specific details. These are prototype-level visual designs, not final high-detail models.
