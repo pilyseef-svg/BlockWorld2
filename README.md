@@ -31,3 +31,13 @@ This is a browser prototype, not a GDevelop project and not an Android APK. It h
 - Rare deposits now cluster in distinct underground regions: Gold Ridge, Mithril Depths, Celesta Shrine, and Void Hollow, each marked by a surface ore spire.
 - Added a capacity-limited backpack with Starter (24), Explorer (40), Adventurer (54), Celesta (72), and Void (90) tiers. Celesta and Void packs require their matching rare bars. Leaves can be collected as fiber for bag upgrades.
 - Crafted swords and armor now appear visually on the player; backpack appearance changes with its tier.
+
+
+## Profession progression
+
+- Miner gains profession XP by mining stone and ore.
+- Lumberjack gains profession XP by collecting wood and plant fiber.
+- Farmer gains profession XP by collecting plant fiber; a full crop-growing loop is planned separately.
+- Blacksmith gains profession XP by building a forge, smelting bars, and crafting gear.
+- Hunter is listed as a selectable profession; hunting XP will become active when wildlife and creatures are added.
+- Profession selection and XP are saved with the local world. Every 20 XP increases the profession level.
