@@ -25,3 +25,9 @@ This is a browser prototype, not a GDevelop project and not an Android APK. It h
 - Added forge recipes for gold ingots and mithril/Celesta/Void bars.
 - Added tiered sword and full armor crafting: copper, iron, gold, steel, mithril, crystal, Celesta, and Void.
 - Rare deposits are placed deeper underground; inventory, equipment tier, and world edits are saved locally in the browser.
+
+
+## Rare regions and equipment
+- Rare deposits now cluster in distinct underground regions: Gold Ridge, Mithril Depths, Celesta Shrine, and Void Hollow, each marked by a surface ore spire.
+- Added a capacity-limited backpack with Starter (24), Explorer (40), and Adventurer (54) tiers. Leaves can be collected as fiber for bag upgrades.
+- Crafted swords and armor now appear visually on the player; backpack appearance changes with its tier.
