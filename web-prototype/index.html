@@ -12,7 +12,7 @@
 #cross{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:24px;font-weight:300}
 #pad{position:absolute;left:20px;bottom:24px;width:124px;height:124px;border:2px solid #ffffff70;border-radius:50%;background:#182a3b44;pointer-events:auto}
 #stick{position:absolute;left:35px;top:35px;width:50px;height:50px;border-radius:50%;background:#ffffffaa;box-shadow:0 3px 12px #0005}
-#actions{position:absolute;right:18px;bottom:24px;display:grid;grid-template-columns:repeat(2,66px);gap:10px;pointer-events:auto}
+#actions{position:absolute;right:18px;bottom:24px;display:grid;grid-template-columns:repeat(2,66px);gap:8px;pointer-events:auto}
 button{border:1px solid #ffffff80;background:#1c304dcc;color:white;border-radius:16px;min-height:56px;font-size:12px;font-weight:700;box-shadow:0 3px 12px #0004}
 button:active{background:#527b9e}
 #hint{position:absolute;bottom:166px;right:18px;font-size:11px;text-align:right;color:#fff}
@@ -28,7 +28,7 @@ button:active{background:#527b9e}
 <div id="cross">+</div>
 <div id="pad"><div id="stick"></div></div>
 <div id="hint">Drag right side to look<br>Move with the left pad</div>
-<div id="actions"><button id="break">BREAK</button><button id="place">PLACE</button><button id="jump">JUMP</button><button id="reset">RESET</button></div>
+<div id="actions"><button id="break">BREAK</button><button id="place">PLACE</button><button id="selectStone">STONE</button><button id="selectWood">WOOD</button><button id="jump">JUMP</button><button id="reset">RESET</button></div>
 </div>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
 <script type="module">
@@ -57,16 +57,17 @@ const head=new THREE.Mesh(new THREE.BoxGeometry(.48,.48,.48),new THREE.MeshStand
 const eyeMat=new THREE.MeshBasicMaterial({color:0x17212b});for(const x of [-.11,.11]){const e=new THREE.Mesh(new THREE.BoxGeometry(.055,.055,.025),eyeMat);e.position.set(x,1.45,-.245);player.add(e)}
 player.position.set(0,heightAt(0,0)+.55,0);
 let yaw=0,pitch=-.22,vy=0,onGround=false,wood=0,stone=20,selected='stone';
-if(savedGame){if(savedGame.player&&Number.isFinite(savedGame.player.x)&&Number.isFinite(savedGame.player.y)&&Number.isFinite(savedGame.player.z))player.position.set(savedGame.player.x,savedGame.player.y,savedGame.player.z);if(Number.isFinite(savedGame.wood))wood=Math.max(0,savedGame.wood);if(Number.isFinite(savedGame.stone))stone=Math.max(0,savedGame.stone);if(Number.isFinite(savedGame.yaw))yaw=savedGame.yaw;if(Number.isFinite(savedGame.pitch))pitch=savedGame.pitch}
+if(savedGame){if(savedGame.player&&Number.isFinite(savedGame.player.x)&&Number.isFinite(savedGame.player.y)&&Number.isFinite(savedGame.player.z))player.position.set(savedGame.player.x,savedGame.player.y,savedGame.player.z);if(Number.isFinite(savedGame.wood))wood=Math.max(0,savedGame.wood);if(Number.isFinite(savedGame.stone))stone=Math.max(0,savedGame.stone);if(Number.isFinite(savedGame.yaw))yaw=savedGame.yaw;if(Number.isFinite(savedGame.pitch))pitch=savedGame.pitch;if(savedGame.selected==='wood'||savedGame.selected==='stone')selected=savedGame.selected}
 function updateCamera(){const target=new THREE.Vector3(player.position.x,player.position.y+1.15,player.position.z);const dist=6.5;camera.position.set(target.x+Math.sin(yaw)*Math.cos(pitch)*dist,target.y+Math.sin(-pitch)*dist,target.z+Math.cos(yaw)*Math.cos(pitch)*dist);camera.lookAt(target)}
 const ray=new THREE.Raycaster();function aimed(){ray.setFromCamera(new THREE.Vector2(0,0),camera);return ray.intersectObjects(meshes,false).find(h=>h.distance<7)}
 function targetBlock(){const h=aimed();if(!h)return null;const batch=batches[h.object.userData.type],b=blocks.get(batch?.keys[h.instanceId]);if(!b)return null;return {hit:h,pos:new THREE.Vector3(b.x,b.y,b.z).add(h.face.normal)}}
 document.querySelector('#break').onclick=()=>{const h=aimed();if(!h)return;const batch=batches[h.object.userData.type],b=blocks.get(batch?.keys[h.instanceId]);if(!b)return;if(b.type==='wood'||b.type==='leaf')wood++;else stone++;removeBlock(h);updateInv();saveGame()};
-document.querySelector('#place').onclick=()=>{const t=targetBlock();if(!t)return;const p=t.pos;if(Math.abs(p.x-player.position.x)<1&&Math.abs(p.z-player.position.z)<1&&p.y<player.position.y+2)return;if(stone<=0)return;addBlock(Math.round(p.x),Math.round(p.y),Math.round(p.z),selected);stone--;updateInv();saveGame()};
+document.querySelector('#place').onclick=()=>{const t=targetBlock();if(!t)return;const p=t.pos;if(Math.abs(p.x-player.position.x)<1&&Math.abs(p.z-player.position.z)<1&&p.y<player.position.y+2)return;if(selected==='stone'&&stone<=0)return;if(selected==='wood'&&wood<=0)return;addBlock(Math.round(p.x),Math.round(p.y),Math.round(p.z),selected);if(selected==='stone')stone--;else wood--;updateInv();saveGame()};
+document.querySelector('#selectStone').onclick=()=>{selected='stone';updateInv();saveGame()};document.querySelector('#selectWood').onclick=()=>{if(wood>0){selected='wood';updateInv();saveGame()}};
 document.querySelector('#reset').onclick=()=>{player.position.set(0,groundAt(0,0),0);yaw=0;pitch=-.22;saveGame()};
 document.querySelector('#jump').onpointerdown=()=>{if(onGround){vy=7;onGround=false}};
-function updateInv(){document.querySelector('#wood').textContent=wood;document.querySelector('#stone').textContent=stone}
-function saveGame(){try{localStorage.setItem('blockworld2-save',JSON.stringify({changes:Array.from(worldChanges.entries()),player:{x:player.position.x,y:player.position.y,z:player.position.z},wood,stone,yaw,pitch}));document.querySelector('#saveState').textContent='Saved locally'}catch(e){document.querySelector('#saveState').textContent='Save unavailable'}}
+function updateInv(){document.querySelector('#wood').textContent=wood;document.querySelector('#stone').textContent=stone;document.querySelector('#selectStone').style.outline=selected==='stone'?'2px solid #f6d36b':'none';document.querySelector('#selectWood').style.outline=selected==='wood'?'2px solid #f6d36b':'none';document.querySelector('#selectWood').disabled=wood<=0}
+function saveGame(){try{localStorage.setItem('blockworld2-save',JSON.stringify({changes:Array.from(worldChanges.entries()),player:{x:player.position.x,y:player.position.y,z:player.position.z},wood,stone,yaw,pitch,selected}));document.querySelector('#saveState').textContent='Saved locally'}catch(e){document.querySelector('#saveState').textContent='Save unavailable'}}
 function solidAt(x,y,z){return blocks.has(key(Math.round(x),Math.round(y),Math.round(z)))}
 function canMoveTo(x,z){for(const ox of [-.27,.27])for(const oz of [-.22,.22])for(const oy of [.25,1.0,1.55])if(solidAt(x+ox,player.position.y+oy,z+oz))return false;return true}
 function groundAt(x,z){const bx=Math.round(x),bz=Math.round(z);let top=-2.5;for(let y=-2;y<18;y++)if(blocks.has(key(bx,y,bz)))top=y+.55;return top}
