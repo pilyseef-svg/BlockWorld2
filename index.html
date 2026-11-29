@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>BlockWorld2</title>
+<style>
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#10151d;font-family:system-ui,sans-serif}
+#app{display:block;width:100%;height:100%;touch-action:none}
+#hint{position:fixed;left:12px;top:12px;color:#fff;background:#111b;padding:9px 12px;border-radius:10px;font-size:13px;pointer-events:none}
+</style>
+<script src="https://code.playcanvas.com/playcanvas-stable.min.js"></script>
+</head>
+<body>
+<canvas id="app"></canvas><div id="hint">BlockWorld2 · Prototype 01<br>WASD to move · Drag to look</div>
+<script>
+(() => {
+ const canvas=document.getElementById('app');
+ const app=new pc.Application(canvas,{mouse:new pc.Mouse(canvas),touch:new pc.TouchDevice(canvas),keyboard:new pc.Keyboard(window),graphicsDeviceOptions:{antialias:true,alpha:false}});
+ app.setCanvasFillMode(pc.FILLMODE_FILL_WINDOW);app.setCanvasResolution(pc.RESOLUTION_AUTO);
+ window.addEventListener('resize',()=>app.resizeCanvas());
+ const camera=new pc.Entity('Camera');camera.addComponent('camera',{clearColor:new pc.Color(.48,.68,.88)});app.root.addChild(camera);
+ const light=new pc.Entity('Directional Light');light.addComponent('light',{type:'directional',color:new pc.Color(1,.96,.86),intensity:1.35});light.setEulerAngles(45,35,0);app.root.addChild(light);
+ function block(name,x,y,z,color){const e=new pc.Entity(name);e.addComponent('render',{type:'box'});e.setPosition(x,y,z);const m=new pc.StandardMaterial();m.diffuse=color;m.update();e.render.material=m;app.root.addChild(e);return e;}
+ const grass=new pc.Color(.25,.62,.28),dirt=new pc.Color(.42,.27,.16),stone=new pc.Color(.48,.50,.53);
+ for(let x=-5;x<=5;x++)for(let z=-5;z<=5;z++){block('Grass Block',x,-.5,z,grass);if((x*x+z*z)%7===0)block('Stone Block',x,-1.5,z,stone);else if((x+z)%5===0)block('Dirt Block',x,-1.5,z,dirt);}
+ let yaw=25,pitch=-25,drag=false,lx=0,ly=0;const target=new pc.Vec3(0,0,0);
+ function updateCamera(){const r=12,yr=yaw*Math.PI/180,pr=pitch*Math.PI/180;camera.setPosition(target.x+r*Math.cos(pr)*Math.sin(yr),target.y-r*Math.sin(pr),target.z+r*Math.cos(pr)*Math.cos(yr));camera.lookAt(target);}
+ updateCamera();
+ canvas.addEventListener('pointerdown',e=>{drag=true;lx=e.clientX;ly=e.clientY;canvas.setPointerCapture(e.pointerId);});
+ canvas.addEventListener('pointermove',e=>{if(!drag)return;yaw-=(e.clientX-lx)*.35;pitch=Math.max(-75,Math.min(-8,pitch+(e.clientY-ly)*.25));lx=e.clientX;ly=e.clientY;updateCamera();});
+ canvas.addEventListener('pointerup',()=>drag=false);canvas.addEventListener('pointercancel',()=>drag=false);
+ app.keyboard.on('keydown',e=>{const s=.6;if(e.key===pc.KEY_A)target.x-=s;if(e.key===pc.KEY_D)target.x+=s;if(e.key===pc.KEY_W)target.z-=s;if(e.key===pc.KEY_S)target.z+=s;updateCamera();});
+ app.start();
+})();
+</script></body></html>
