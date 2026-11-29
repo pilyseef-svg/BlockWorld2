@@ -41,12 +41,13 @@ renderer.setPixelRatio(Math.min(devicePixelRatio,1.25));renderer.setSize(innerWi
 scene.add(new THREE.HemisphereLight(0xe4f5ff,0x64744c,2));
 const sun=new THREE.DirectionalLight(0xfff2d7,2.2);sun.position.set(-12,22,9);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);scene.add(sun);
 const mats={grass:new THREE.MeshStandardMaterial({color:0x6d9c4b,roughness:1}),dirt:new THREE.MeshStandardMaterial({color:0x8a6445,roughness:1}),stone:new THREE.MeshStandardMaterial({color:0x858b91,roughness:1}),wood:new THREE.MeshStandardMaterial({color:0x79502e,roughness:1}),leaf:new THREE.MeshStandardMaterial({color:0x397a43,roughness:1}),sand:new THREE.MeshStandardMaterial({color:0xc6b276,roughness:1})};
-const geo=new THREE.BoxGeometry(1,1,1), blocks=new Map(), meshes=[];
-const key=(x,y,z)=>x+','+y+','+z;
-function addBlock(x,y,z,type='grass'){const k=key(x,y,z);if(blocks.has(k))return;const m=new THREE.Mesh(geo,mats[type]);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;m.userData={x,y,z,type};scene.add(m);blocks.set(k,m);meshes.push(m)}
-function removeBlock(m){if(!m)return;scene.remove(m);blocks.delete(key(m.userData.x,m.userData.y,m.userData.z));const i=meshes.indexOf(m);if(i>=0)meshes.splice(i,1)}
+const geo=new THREE.BoxGeometry(1,1,1), blocks=new Map(), batches={}, meshes=[];
+const key=(x,y,z)=>x+','+y+','+z;let worldReady=false;
+function rebuildType(type){const old=batches[type];if(old)scene.remove(old.mesh);const entries=Array.from(blocks.entries()).filter(([,b])=>b.type===type);if(!entries.length){delete batches[type];meshes.splice(0,meshes.length,...Object.values(batches).map(b=>b.mesh));return}const mesh=new THREE.InstancedMesh(geo,mats[type],entries.length);const matrix=new THREE.Matrix4();entries.forEach(([,b],i)=>{matrix.makeTranslation(b.x,b.y,b.z);mesh.setMatrixAt(i,matrix)});mesh.instanceMatrix.needsUpdate=true;mesh.castShadow=true;mesh.receiveShadow=true;mesh.userData.type=type;mesh.computeBoundingSphere();scene.add(mesh);batches[type]={mesh,keys:entries.map(([k])=>k)};meshes.splice(0,meshes.length,...Object.values(batches).map(b=>b.mesh))}
+function addBlock(x,y,z,type='grass'){const k=key(x,y,z);if(blocks.has(k))return;blocks.set(k,{x,y,z,type});if(worldReady)rebuildType(type)}
+function removeBlock(hit){if(!hit)return;const type=hit.object.userData.type,batch=batches[type],blockKey=batch?.keys[hit.instanceId];if(!blockKey)return;blocks.delete(blockKey);rebuildType(type)}
 function heightAt(x,z){return Math.floor(1.5+Math.sin(x*.28)*1.2+Math.cos(z*.25)*1.1+Math.sin((x+z)*.18)*.7)}
-for(let x=-15;x<=15;x++)for(let z=-15;z<=15;z++){const h=heightAt(x,z);for(let y=-2;y<=h;y++)addBlock(x,y,z,y===h?'grass':y>-1?'dirt':'stone');if((Math.abs(x*7+z*13)%47===0)&&h>0){for(let y=1;y<=3;y++)addBlock(x,h+y,z,'wood');for(let dx=-2;dx<=2;dx++)for(let dz=-2;dz<=2;dz++)for(let dy=2;dy<=4;dy++)if(Math.abs(dx)+Math.abs(dz)+(dy===4?1:0)<5)addBlock(x+dx,h+dy,z+dz,'leaf')}}
+for(let x=-15;x<=15;x++)for(let z=-15;z<=15;z++){const h=heightAt(x,z);for(let y=-2;y<=h;y++)addBlock(x,y,z,y===h?'grass':y>-1?'dirt':'stone');if((Math.abs(x*7+z*13)%47===0)&&h>0){for(let y=1;y<=3;y++)addBlock(x,h+y,z,'wood');for(let dx=-2;dx<=2;dx++)for(let dz=-2;dz<=2;dz++)for(let dy=2;dy<=4;dy++)if(Math.abs(dx)+Math.abs(dz)+(dy===4?1:0)<5)addBlock(x+dx,h+dy,z+dz,'leaf')}}worldReady=true;Object.keys(mats).forEach(rebuildType);
 const player=new THREE.Group();scene.add(player);
 const body=new THREE.Mesh(new THREE.BoxGeometry(.65,1.05,.42),new THREE.MeshStandardMaterial({color:0x315d91,roughness:.8}));body.position.y=.65;body.castShadow=true;player.add(body);
 const head=new THREE.Mesh(new THREE.BoxGeometry(.48,.48,.48),new THREE.MeshStandardMaterial({color:0xd7aa83}));head.position.y=1.42;head.castShadow=true;player.add(head);
@@ -55,8 +56,8 @@ player.position.set(0,heightAt(0,0)+.55,0);
 let yaw=0,pitch=-.22,vy=0,onGround=false,wood=0,stone=20,selected='stone';
 function updateCamera(){const target=new THREE.Vector3(player.position.x,player.position.y+1.15,player.position.z);const dist=6.5;camera.position.set(target.x+Math.sin(yaw)*Math.cos(pitch)*dist,target.y+Math.sin(-pitch)*dist,target.z+Math.cos(yaw)*Math.cos(pitch)*dist);camera.lookAt(target)}
 const ray=new THREE.Raycaster();function aimed(){ray.setFromCamera(new THREE.Vector2(0,0),camera);return ray.intersectObjects(meshes,false).find(h=>h.distance<7)}
-function targetBlock(){const h=aimed();if(!h)return null;const n=h.face.normal;return {hit:h.object,pos:h.object.position.clone().add(n)}}
-document.querySelector('#break').onclick=()=>{const h=aimed();if(!h)return;const t=h.object.userData.type;if(t==='wood'||t==='leaf')wood++;else if(t==='stone')stone++;removeBlock(h.object);updateInv()};
+function targetBlock(){const h=aimed();if(!h)return null;const batch=batches[h.object.userData.type],b=blocks.get(batch?.keys[h.instanceId]);if(!b)return null;return {hit:h,pos:new THREE.Vector3(b.x,b.y,b.z).add(h.face.normal)}}
+document.querySelector('#break').onclick=()=>{const h=aimed();if(!h)return;const batch=batches[h.object.userData.type],b=blocks.get(batch?.keys[h.instanceId]);if(!b)return;if(b.type==='wood'||b.type==='leaf')wood++;else if(b.type==='stone')stone++;removeBlock(h);updateInv()};
 document.querySelector('#place').onclick=()=>{const t=targetBlock();if(!t)return;const p=t.pos;if(Math.abs(p.x-player.position.x)<1&&Math.abs(p.z-player.position.z)<1&&p.y<player.position.y+2)return;if(stone<=0)return;addBlock(Math.round(p.x),Math.round(p.y),Math.round(p.z),selected);stone--;updateInv()};
 document.querySelector('#reset').onclick=()=>{player.position.set(0,heightAt(0,0)+.55,0);yaw=0;pitch=-.22};
 document.querySelector('#jump').onpointerdown=()=>{if(onGround){vy=7;onGround=false}};
