@@ -29,5 +29,5 @@ This is a browser prototype, not a GDevelop project and not an Android APK. It h
 
 ## Rare regions and equipment
 - Rare deposits now cluster in distinct underground regions: Gold Ridge, Mithril Depths, Celesta Shrine, and Void Hollow, each marked by a surface ore spire.
-- Added a capacity-limited backpack with Starter (24), Explorer (40), and Adventurer (54) tiers. Leaves can be collected as fiber for bag upgrades.
+- Added a capacity-limited backpack with Starter (24), Explorer (40), Adventurer (54), Celesta (72), and Void (90) tiers. Celesta and Void packs require their matching rare bars. Leaves can be collected as fiber for bag upgrades.
 - Crafted swords and armor now appear visually on the player; backpack appearance changes with its tier.
