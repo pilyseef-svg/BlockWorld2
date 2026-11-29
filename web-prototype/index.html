@@ -37,7 +37,7 @@ const root=document.querySelector('#game');
 const scene=new THREE.Scene(); scene.background=new THREE.Color(0x9bc5df); scene.fog=new THREE.Fog(0x9bc5df,22,65);
 const camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,120);
 const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
-renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;root.appendChild(renderer.domElement);
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.25));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;root.appendChild(renderer.domElement);
 scene.add(new THREE.HemisphereLight(0xe4f5ff,0x64744c,2));
 const sun=new THREE.DirectionalLight(0xfff2d7,2.2);sun.position.set(-12,22,9);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);scene.add(sun);
 const mats={grass:new THREE.MeshStandardMaterial({color:0x6d9c4b,roughness:1}),dirt:new THREE.MeshStandardMaterial({color:0x8a6445,roughness:1}),stone:new THREE.MeshStandardMaterial({color:0x858b91,roughness:1}),wood:new THREE.MeshStandardMaterial({color:0x79502e,roughness:1}),leaf:new THREE.MeshStandardMaterial({color:0x397a43,roughness:1}),sand:new THREE.MeshStandardMaterial({color:0xc6b276,roughness:1})};
@@ -52,12 +52,12 @@ const body=new THREE.Mesh(new THREE.BoxGeometry(.65,1.05,.42),new THREE.MeshStan
 const head=new THREE.Mesh(new THREE.BoxGeometry(.48,.48,.48),new THREE.MeshStandardMaterial({color:0xd7aa83}));head.position.y=1.42;head.castShadow=true;player.add(head);
 const eyeMat=new THREE.MeshBasicMaterial({color:0x17212b});for(const x of [-.11,.11]){const e=new THREE.Mesh(new THREE.BoxGeometry(.055,.055,.025),eyeMat);e.position.set(x,1.45,-.245);player.add(e)}
 player.position.set(0,heightAt(0,0)+.55,0);
-let yaw=0,pitch=-.22,vy=0,onGround=false,wood=0,stone=0,selected='stone';
+let yaw=0,pitch=-.22,vy=0,onGround=false,wood=0,stone=20,selected='stone';
 function updateCamera(){const target=new THREE.Vector3(player.position.x,player.position.y+1.15,player.position.z);const dist=6.5;camera.position.set(target.x+Math.sin(yaw)*Math.cos(pitch)*dist,target.y+Math.sin(-pitch)*dist,target.z+Math.cos(yaw)*Math.cos(pitch)*dist);camera.lookAt(target)}
 const ray=new THREE.Raycaster();function aimed(){ray.setFromCamera(new THREE.Vector2(0,0),camera);return ray.intersectObjects(meshes,false).find(h=>h.distance<7)}
 function targetBlock(){const h=aimed();if(!h)return null;const n=h.face.normal;return {hit:h.object,pos:h.object.position.clone().add(n)}}
 document.querySelector('#break').onclick=()=>{const h=aimed();if(!h)return;const t=h.object.userData.type;if(t==='wood'||t==='leaf')wood++;else if(t==='stone')stone++;removeBlock(h.object);updateInv()};
-document.querySelector('#place').onclick=()=>{const t=targetBlock();if(!t)return;const p=t.pos;if(Math.abs(p.x-player.position.x)<1&&Math.abs(p.z-player.position.z)<1&&p.y<player.position.y+2)return;addBlock(Math.round(p.x),Math.round(p.y),Math.round(p.z),selected)};
+document.querySelector('#place').onclick=()=>{const t=targetBlock();if(!t)return;const p=t.pos;if(Math.abs(p.x-player.position.x)<1&&Math.abs(p.z-player.position.z)<1&&p.y<player.position.y+2)return;if(stone<=0)return;addBlock(Math.round(p.x),Math.round(p.y),Math.round(p.z),selected);stone--;updateInv()};
 document.querySelector('#reset').onclick=()=>{player.position.set(0,heightAt(0,0)+.55,0);yaw=0;pitch=-.22};
 document.querySelector('#jump').onpointerdown=()=>{if(onGround){vy=7;onGround=false}};
 function updateInv(){document.querySelector('#wood').textContent=wood;document.querySelector('#stone').textContent=stone}
@@ -66,8 +66,8 @@ function padMove(e){const r=pad.getBoundingClientRect(),cx=r.left+r.width/2,cy=r
 pad.addEventListener('pointerdown',e=>{active=true;pad.setPointerCapture(e.pointerId);padMove(e)});pad.addEventListener('pointermove',e=>{if(active)padMove(e)});function stopPad(){active=false;moveX=moveY=0;stick.style.transform=''}pad.addEventListener('pointerup',stopPad);pad.addEventListener('pointercancel',stopPad);
 let lookId=null,lastX=0,lastY=0;renderer.domElement.addEventListener('pointerdown',e=>{lookId=e.pointerId;lastX=e.clientX;lastY=e.clientY;renderer.domElement.setPointerCapture(e.pointerId)});renderer.domElement.addEventListener('pointermove',e=>{if(lookId!==e.pointerId)return;const dx=e.clientX-lastX,dy=e.clientY-lastY;lastX=e.clientX;lastY=e.clientY;yaw-=dx*.006;pitch=Math.max(-.85,Math.min(.35,pitch+dy*.004))});renderer.domElement.addEventListener('pointerup',()=>lookId=null);renderer.domElement.addEventListener('pointercancel',()=>lookId=null);
 const clock=new THREE.Clock();
-function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);const forward=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw));const right=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));const dir=forward.multiplyScalar(-moveY).add(right.multiplyScalar(moveX));if(dir.lengthSq()>0){dir.normalize();player.position.addScaledVector(dir,dt*4.2);player.rotation.y=Math.atan2(dir.x,dir.z)}
+function animate(){const dt=Math.min(clock.getDelta(),.04);const forward=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw));const right=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));const dir=forward.multiplyScalar(-moveY).add(right.multiplyScalar(moveX));if(dir.lengthSq()>0){dir.normalize();player.position.addScaledVector(dir,dt*4.2);player.rotation.y=Math.atan2(dir.x,dir.z)}
 vy-=18*dt;player.position.y+=vy*dt;const ground=heightAt(Math.round(player.position.x),Math.round(player.position.z))+.52;if(player.position.y<=ground){player.position.y=ground;vy=0;onGround=true}else onGround=false;
 player.position.x=Math.max(-14,Math.min(14,player.position.x));player.position.z=Math.max(-14,Math.min(14,player.position.z));updateCamera();renderer.render(scene,camera)}
-animate();addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+updateInv();renderer.setAnimationLoop(animate);addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
 </script></body></html>
