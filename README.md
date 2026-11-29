@@ -1,15 +1,20 @@
 # BlockWorld2
 
-An Android-first voxel sandbox prototype using the PlayCanvas Engine.
+A mobile-first 3D voxel sandbox prototype built with Three.js.
 
-## First milestone
-- PlayCanvas Engine scene
-- Camera and directional lighting
-- Small block terrain
-- Initial keyboard movement and drag-to-look camera controls
+## Open the prototype
+- [Open the game source](index.html)
+- [Open the prototype folder](web-prototype/)
 
-## Run
-Open `index.html` in a browser with an internet connection. The PlayCanvas Engine loads from its official CDN.
+To play it, the files must be served from a web server (not opened as a local file), and an internet connection is required to load Three.js from jsDelivr.
 
-## Project status
-This repository stores the source code. It is not automatically synchronized with the PlayCanvas Editor project. No APK has been built or device-tested yet.
+## Current features
+- 3D block terrain, hills and trees
+- Third-person player and touch movement/look controls
+- Jumping and basic block collision
+- Break and place blocks with a small stone inventory
+- Instanced block rendering to reduce draw calls
+- Local browser save for world edits, player position and inventory
+
+## Status
+This is a browser prototype, not a GDevelop project and not an Android APK. It has not yet been tested on a physical phone. The repository contains the source; GitHub sign-in does not automatically publish or sync it with GDevelop.
