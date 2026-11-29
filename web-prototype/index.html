@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>BlockWorld2 — Mobile Prototype</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#91b9d5;font-family:system-ui,Arial;touch-action:none}
+#game{position:fixed;inset:0}canvas{display:block}
+#hud{position:fixed;inset:0;pointer-events:none;color:white;text-shadow:0 2px 5px #15202a}
+#brand{position:absolute;top:12px;left:14px;font-weight:800;font-size:17px;letter-spacing:.5px}
+#status{position:absolute;top:40px;left:14px;font-size:12px;color:#eef7ff}
+#cross{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:24px;font-weight:300}
+#pad{position:absolute;left:20px;bottom:24px;width:124px;height:124px;border:2px solid #ffffff70;border-radius:50%;background:#182a3b44;pointer-events:auto}
+#stick{position:absolute;left:35px;top:35px;width:50px;height:50px;border-radius:50%;background:#ffffffaa;box-shadow:0 3px 12px #0005}
+#actions{position:absolute;right:18px;bottom:24px;display:grid;grid-template-columns:repeat(2,66px);gap:10px;pointer-events:auto}
+button{border:1px solid #ffffff80;background:#1c304dcc;color:white;border-radius:16px;min-height:56px;font-size:12px;font-weight:700;box-shadow:0 3px 12px #0004}
+button:active{background:#527b9e}
+#hint{position:absolute;bottom:166px;right:18px;font-size:11px;text-align:right;color:#fff}
+#inventory{position:absolute;top:12px;right:14px;background:#1b2b3dbb;padding:8px 12px;border:1px solid #ffffff66;border-radius:12px;font-size:12px}
+@media(min-width:800px){#pad{width:140px;height:140px}#stick{left:42px;top:42px}}
+</style>
+</head>
+<body>
+<div id="game"></div>
+<div id="hud">
+<div id="brand">BLOCKWORLD2</div><div id="status">Voxel sandbox · Prototype 01</div>
+<div id="inventory">🪵 <span id="wood">0</span> &nbsp; 🪨 <span id="stone">0</span></div>
+<div id="cross">+</div>
+<div id="pad"><div id="stick"></div></div>
+<div id="hint">Drag right side to look<br>Move with the left pad</div>
+<div id="actions"><button id="break">BREAK</button><button id="place">PLACE</button><button id="jump">JUMP</button><button id="reset">RESET</button></div>
+</div>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
+<script type="module">
+import * as THREE from 'three';
+const root=document.querySelector('#game');
+const scene=new THREE.Scene(); scene.background=new THREE.Color(0x9bc5df); scene.fog=new THREE.Fog(0x9bc5df,22,65);
+const camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,120);
+const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;root.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xe4f5ff,0x64744c,2));
+const sun=new THREE.DirectionalLight(0xfff2d7,2.2);sun.position.set(-12,22,9);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);scene.add(sun);
+const mats={grass:new THREE.MeshStandardMaterial({color:0x6d9c4b,roughness:1}),dirt:new THREE.MeshStandardMaterial({color:0x8a6445,roughness:1}),stone:new THREE.MeshStandardMaterial({color:0x858b91,roughness:1}),wood:new THREE.MeshStandardMaterial({color:0x79502e,roughness:1}),leaf:new THREE.MeshStandardMaterial({color:0x397a43,roughness:1}),sand:new THREE.MeshStandardMaterial({color:0xc6b276,roughness:1})};
+const geo=new THREE.BoxGeometry(1,1,1), blocks=new Map(), meshes=[];
+const key=(x,y,z)=>x+','+y+','+z;
+function addBlock(x,y,z,type='grass'){const k=key(x,y,z);if(blocks.has(k))return;const m=new THREE.Mesh(geo,mats[type]);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;m.userData={x,y,z,type};scene.add(m);blocks.set(k,m);meshes.push(m)}
+function removeBlock(m){if(!m)return;scene.remove(m);blocks.delete(key(m.userData.x,m.userData.y,m.userData.z));const i=meshes.indexOf(m);if(i>=0)meshes.splice(i,1)}
+function heightAt(x,z){return Math.floor(1.5+Math.sin(x*.28)*1.2+Math.cos(z*.25)*1.1+Math.sin((x+z)*.18)*.7)}
+for(let x=-15;x<=15;x++)for(let z=-15;z<=15;z++){const h=heightAt(x,z);for(let y=-2;y<=h;y++)addBlock(x,y,z,y===h?'grass':y>-1?'dirt':'stone');if((Math.abs(x*7+z*13)%47===0)&&h>0){for(let y=1;y<=3;y++)addBlock(x,h+y,z,'wood');for(let dx=-2;dx<=2;dx++)for(let dz=-2;dz<=2;dz++)for(let dy=2;dy<=4;dy++)if(Math.abs(dx)+Math.abs(dz)+(dy===4?1:0)<5)addBlock(x+dx,h+dy,z+dz,'leaf')}}
+const player=new THREE.Group();scene.add(player);
+const body=new THREE.Mesh(new THREE.BoxGeometry(.65,1.05,.42),new THREE.MeshStandardMaterial({color:0x315d91,roughness:.8}));body.position.y=.65;body.castShadow=true;player.add(body);
+const head=new THREE.Mesh(new THREE.BoxGeometry(.48,.48,.48),new THREE.MeshStandardMaterial({color:0xd7aa83}));head.position.y=1.42;head.castShadow=true;player.add(head);
+const eyeMat=new THREE.MeshBasicMaterial({color:0x17212b});for(const x of [-.11,.11]){const e=new THREE.Mesh(new THREE.BoxGeometry(.055,.055,.025),eyeMat);e.position.set(x,1.45,-.245);player.add(e)}
+player.position.set(0,heightAt(0,0)+.55,0);
+let yaw=0,pitch=-.22,vy=0,onGround=false,wood=0,stone=0,selected='stone';
+function updateCamera(){const target=new THREE.Vector3(player.position.x,player.position.y+1.15,player.position.z);const dist=6.5;camera.position.set(target.x+Math.sin(yaw)*Math.cos(pitch)*dist,target.y+Math.sin(-pitch)*dist,target.z+Math.cos(yaw)*Math.cos(pitch)*dist);camera.lookAt(target)}
+const ray=new THREE.Raycaster();function aimed(){ray.setFromCamera(new THREE.Vector2(0,0),camera);return ray.intersectObjects(meshes,false).find(h=>h.distance<7)}
+function targetBlock(){const h=aimed();if(!h)return null;const n=h.face.normal;return {hit:h.object,pos:h.object.position.clone().add(n)}}
+document.querySelector('#break').onclick=()=>{const h=aimed();if(!h)return;const t=h.object.userData.type;if(t==='wood'||t==='leaf')wood++;else if(t==='stone')stone++;removeBlock(h.object);updateInv()};
+document.querySelector('#place').onclick=()=>{const t=targetBlock();if(!t)return;const p=t.pos;if(Math.abs(p.x-player.position.x)<1&&Math.abs(p.z-player.position.z)<1&&p.y<player.position.y+2)return;addBlock(Math.round(p.x),Math.round(p.y),Math.round(p.z),selected)};
+document.querySelector('#reset').onclick=()=>{player.position.set(0,heightAt(0,0)+.55,0);yaw=0;pitch=-.22};
+document.querySelector('#jump').onpointerdown=()=>{if(onGround){vy=7;onGround=false}};
+function updateInv(){document.querySelector('#wood').textContent=wood;document.querySelector('#stone').textContent=stone}
+let moveX=0,moveY=0;const pad=document.querySelector('#pad'),stick=document.querySelector('#stick');let active=false;
+function padMove(e){const r=pad.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;let dx=e.clientX-cx,dy=e.clientY-cy;const l=Math.hypot(dx,dy),max=42;if(l>max){dx*=max/l;dy*=max/l}stick.style.transform=`translate(${dx}px,${dy}px)`;moveX=dx/max;moveY=dy/max}
+pad.addEventListener('pointerdown',e=>{active=true;pad.setPointerCapture(e.pointerId);padMove(e)});pad.addEventListener('pointermove',e=>{if(active)padMove(e)});function stopPad(){active=false;moveX=moveY=0;stick.style.transform=''}pad.addEventListener('pointerup',stopPad);pad.addEventListener('pointercancel',stopPad);
+let lookId=null,lastX=0,lastY=0;renderer.domElement.addEventListener('pointerdown',e=>{lookId=e.pointerId;lastX=e.clientX;lastY=e.clientY;renderer.domElement.setPointerCapture(e.pointerId)});renderer.domElement.addEventListener('pointermove',e=>{if(lookId!==e.pointerId)return;const dx=e.clientX-lastX,dy=e.clientY-lastY;lastX=e.clientX;lastY=e.clientY;yaw-=dx*.006;pitch=Math.max(-.85,Math.min(.35,pitch+dy*.004))});renderer.domElement.addEventListener('pointerup',()=>lookId=null);renderer.domElement.addEventListener('pointercancel',()=>lookId=null);
+const clock=new THREE.Clock();
+function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);const forward=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw));const right=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));const dir=forward.multiplyScalar(-moveY).add(right.multiplyScalar(moveX));if(dir.lengthSq()>0){dir.normalize();player.position.addScaledVector(dir,dt*4.2);player.rotation.y=Math.atan2(dir.x,dir.z)}
+vy-=18*dt;player.position.y+=vy*dt;const ground=heightAt(Math.round(player.position.x),Math.round(player.position.z))+.52;if(player.position.y<=ground){player.position.y=ground;vy=0;onGround=true}else onGround=false;
+player.position.x=Math.max(-14,Math.min(14,player.position.x));player.position.z=Math.max(-14,Math.min(14,player.position.z));updateCamera();renderer.render(scene,camera)}
+animate();addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+</script></body></html>
