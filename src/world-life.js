@@ -48,7 +48,8 @@ export function createWildlife(THREE, scene, heightAt) {
       targetZ: z + (Math.random() - 0.5) * 8,
       speed: 0.45 + Math.random() * 0.25,
       phase: Math.random() * Math.PI * 2,
-      pause: 1 + Math.random() * 3
+      pause: 1 + Math.random() * 3,
+      health: 2, alive: true
     });
   }
 
@@ -59,6 +60,7 @@ export function createWildlife(THREE, scene, heightAt) {
 
   function update(dt) {
     for (const animal of animals) {
+      if (!animal.alive) continue;
       animal.phase += dt * 5;
       const dx = animal.targetX - animal.x;
       const dz = animal.targetZ - animal.z;
@@ -85,5 +87,25 @@ export function createWildlife(THREE, scene, heightAt) {
     }
   }
 
-  return { update, count: animals.length };
+  function huntNearest(player) {
+    let target = null, best = 2.6;
+    for (const animal of animals) {
+      if (!animal.alive) continue;
+      const distance = Math.hypot(player.position.x - animal.x, player.position.z - animal.z);
+      if (distance < best) { best = distance; target = animal; }
+    }
+    if (!target) return 'No animal nearby';
+    target.health--;
+    if (target.health <= 0) {
+      target.alive = false;
+      target.root.visible = false;
+      return 'Animal harvested · +2 meat';
+    }
+    target.targetX = Math.max(-12, Math.min(12, target.x + (target.x - player.position.x) * 2));
+    target.targetZ = Math.max(-12, Math.min(12, target.z + (target.z - player.position.z) * 2));
+    target.pause = 0;
+    return 'Animal startled · one more hit';
+  }
+
+  return { update, huntNearest, count: animals.length };
 }
