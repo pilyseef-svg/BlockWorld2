@@ -33,6 +33,7 @@ button:active{background:#527b9e}
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
 <script type="module">
 import * as THREE from 'three';
+import { createWildlife } from './src/world-life.js';
 const root=document.querySelector('#game');
 const scene=new THREE.Scene(); scene.background=new THREE.Color(0x9bc5df); scene.fog=new THREE.Fog(0x9bc5df,22,65);
 const camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,120);
@@ -52,6 +53,7 @@ let savedGame=null;try{savedGame=JSON.parse(localStorage.getItem('blockworld2-sa
 if(savedGame?.changes&&Array.isArray(savedGame.changes)){for(const entry of savedGame.changes){if(!Array.isArray(entry)||entry.length!==2)continue;const [k,b]=entry;if(b===null)blocks.delete(k);else if(b&&Number.isFinite(b.x)&&Number.isFinite(b.y)&&Number.isFinite(b.z)&&mats[b.type])blocks.set(k,b);worldChanges.set(k,b)}}
 Object.keys(mats).forEach(rebuildType);
 const player=new THREE.Group();scene.add(player);
+const wildlife=createWildlife(THREE,scene,heightAt);
 const shirtMat=new THREE.MeshStandardMaterial({color:0x315d91,roughness:.8}),skinMat=new THREE.MeshStandardMaterial({color:0xd7aa83,roughness:.9}),pantsMat=new THREE.MeshStandardMaterial({color:0x27384d,roughness:1}),hairMat=new THREE.MeshStandardMaterial({color:0x3b2b22,roughness:1});
 const body=new THREE.Mesh(new THREE.BoxGeometry(.65,1.05,.42),shirtMat);body.position.y=.65;body.castShadow=true;player.add(body);
 const head=new THREE.Mesh(new THREE.BoxGeometry(.48,.48,.48),skinMat);head.position.y=1.42;head.castShadow=true;player.add(head);
@@ -89,6 +91,6 @@ let lookId=null,lastX=0,lastY=0;renderer.domElement.addEventListener('pointerdow
 const clock=new THREE.Clock();
 function animate(){const dt=Math.min(clock.getDelta(),.04);survivalClock+=dt;temperature=22+14*Math.sin(clock.elapsedTime*.025);if(survivalClock>10){hunger=Math.max(0,hunger-dt*.045);thirst=Math.max(0,thirst-dt*.075);if(dirMoving())fatigue=Math.min(100,fatigue+dt*.22);else fatigue=Math.max(0,fatigue-dt*.10);if(temperature<12){illnessTimer+=dt;if(illnessTimer>25){disease='Hypothermia';illness=true}}else if(temperature>32){illnessTimer+=dt;if(illnessTimer>25){disease='Heatstroke';illness=true}}else if(hunger<15||thirst<15){illnessTimer+=dt;if(illnessTimer>35){disease='Fever';illness=true}}else if(illnessTimer>0){illnessTimer=Math.max(0,illnessTimer-dt*.35);if(illnessTimer===0&&disease!=='Healthy'){disease='Healthy';illness=false}}if(disease==='Healthy'&&temperature<14&&Math.random()<dt*.001){disease='CommonCold';illness=true}if(disease==='Healthy'&&hunger<30&&thirst<30&&Math.random()<dt*.0003){disease='Infection';illness=true}}if(survivalClock>1){survivalClock=0;updateSurvival()}const forward=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw));const right=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));const dir=forward.multiplyScalar(-moveY).add(right.multiplyScalar(moveX));if(dir.lengthSq()>0){dir.normalize();const swing=Math.sin(clock.elapsedTime*10)*.55;arms[0].rotation.x=swing;arms[1].rotation.x=-swing;legs[0].rotation.x=-swing;legs[1].rotation.x=swing;const survivalSpeed=(hunger<20||thirst<20||fatigue>85||illness||temperature<14||temperature>30)?.62:1;const nx=player.position.x+dir.x*dt*4.2*survivalSpeed,nz=player.position.z+dir.z*dt*4.2*survivalSpeed;if(canMoveTo(nx,player.position.z))player.position.x=nx;if(canMoveTo(player.position.x,nz))player.position.z=nz;player.rotation.y=Math.atan2(dir.x,dir.z)}else{arms.forEach(a=>a.rotation.x*=.8);legs.forEach(l=>l.rotation.x*=.8)}
 vy-=18*dt;player.position.y+=vy*dt;const ground=groundAt(player.position.x,player.position.z);if(player.position.y<=ground){player.position.y=ground;vy=0;onGround=true}else onGround=false;
-player.position.x=Math.max(-14,Math.min(14,player.position.x));player.position.z=Math.max(-14,Math.min(14,player.position.z));updateCamera();renderer.render(scene,camera)}
+player.position.x=Math.max(-14,Math.min(14,player.position.x));player.position.z=Math.max(-14,Math.min(14,player.position.z));updateCamera();wildlife.update(dt);renderer.render(scene,camera)}
 applyGearVisuals();updateSurvival();updateInv();updateProfession();document.querySelector('#buildForge').textContent=forgeBuilt?'FORGE READY':'BUILD FORGE';if(savedGame)document.querySelector('#saveState').textContent='World restored';renderer.setAnimationLoop(animate);setInterval(saveGame,5000);addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
 </script></body></html>
