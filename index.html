@@ -248,7 +248,39 @@ const eyeMat=new THREE.MeshBasicMaterial({color:0x17212b});for(const x of [-.11,
 player.position.set(0,heightAt(0,0)+.55,0);const springMat=new THREE.MeshStandardMaterial({color:0x42b9df,transparent:true,opacity:.78,roughness:.18,metalness:.1});const spring=new THREE.Mesh(new THREE.CylinderGeometry(2.2,2.2,.08,32),springMat);spring.position.set(-5,heightAt(-5,5)+.08,5);scene.add(spring);const springRing=new THREE.Mesh(new THREE.TorusGeometry(2.2,.12,8,32),new THREE.MeshStandardMaterial({color:0x7c9b79,roughness:.9}));springRing.rotation.x=Math.PI/2;springRing.position.set(-5,heightAt(-5,5)+.15,5);scene.add(springRing);
 let yaw=0,pitch=-.22,vy=0,onGround=false,wood=0,stone=20,selected='stone';let copperOre=0,ironOre=0,crystalOre=0,goldOre=0,mithrilOre=0,celestaOre=0,voidOre=0,ironIngot=0,copperIngot=0,steelIngot=0,goldIngot=0,mithrilBar=0,celestaBar=0,voidBar=0,fiber=0,bagTier=1,bagCapacity=24,forgeBuilt=false,smithXP=0;let swordTier='None',armorTier='None',smithHammer=false,smithTongs=false;let hunger=100,thirst=100,temperature=22,fatigue=0,berries=4,water=4,illness=false,illnessTimer=0,survivalClock=0,medicine=0,disease='Healthy',playerHealth=100,nearbyEnemies=0,meat=0;let activeProfession='Miner';let professionXP={Miner:0,Blacksmith:0,Lumberjack:0,Farmer:0,Hunter:0};
 if(savedGame){if(Number.isFinite(savedGame.meat))meat=Math.max(0,savedGame.meat);if(Number.isFinite(savedGame.playerHealth))playerHealth=Math.max(0,Math.min(100,savedGame.playerHealth));for(const k of ['hunger','thirst','temperature','fatigue','berries','water','illnessTimer','medicine'])if(Number.isFinite(savedGame[k])){if(k==='hunger')hunger=Math.max(0,Math.min(100,savedGame[k]));else if(k==='thirst')thirst=Math.max(0,Math.min(100,savedGame[k]));else if(k==='temperature')temperature=savedGame[k];else if(k==='fatigue')fatigue=Math.max(0,Math.min(100,savedGame[k]));else if(k==='berries')berries=Math.max(0,savedGame[k]);else if(k==='water')water=Math.max(0,savedGame[k]);else if(k==='medicine')medicine=Math.max(0,savedGame[k]);else illnessTimer=Math.max(0,savedGame[k])}illness=!!savedGame.illness;disease=['Healthy','CommonCold','Fever','Hypothermia','Heatstroke','Infection'].includes(savedGame.disease)?savedGame.disease:(illness?'Infection':'Healthy');if(savedGame.player&&Number.isFinite(savedGame.player.x)&&Number.isFinite(savedGame.player.y)&&Number.isFinite(savedGame.player.z))player.position.set(savedGame.player.x,savedGame.player.y,savedGame.player.z);if(Number.isFinite(savedGame.wood))wood=Math.max(0,savedGame.wood);if(Number.isFinite(savedGame.stone))stone=Math.max(0,savedGame.stone);for(const k of ['copperOre','ironOre','crystalOre','goldOre','mithrilOre','celestaOre','voidOre','ironIngot','copperIngot','steelIngot','goldIngot','mithrilBar','celestaBar','voidBar','fiber','smithXP'])if(Number.isFinite(savedGame[k])){if(k==='copperOre')copperOre=savedGame[k];else if(k==='ironOre')ironOre=savedGame[k];else if(k==='crystalOre')crystalOre=savedGame[k];else if(k==='goldOre')goldOre=savedGame[k];else if(k==='mithrilOre')mithrilOre=savedGame[k];else if(k==='celestaOre')celestaOre=savedGame[k];else if(k==='voidOre')voidOre=savedGame[k];else if(k==='ironIngot')ironIngot=savedGame[k];else if(k==='copperIngot')copperIngot=savedGame[k];else if(k==='steelIngot')steelIngot=savedGame[k];else if(k==='goldIngot')goldIngot=savedGame[k];else if(k==='mithrilBar')mithrilBar=savedGame[k];else if(k==='celestaBar')celestaBar=savedGame[k];else if(k==='voidBar')voidBar=savedGame[k];else if(k==='fiber')fiber=savedGame[k];else smithXP=savedGame[k]}bagTier=savedGame.bagTier||1;bagCapacity=bagTier>=5?90:bagTier===4?72:bagTier===3?54:bagTier===2?40:24;swordTier=savedGame.swordTier||'None';armorTier=savedGame.armorTier||'None';smithHammer=!!savedGame.smithHammer;smithTongs=!!savedGame.smithTongs;forgeBuilt=!!savedGame.forgeBuilt;if(savedGame.professionXP&&typeof savedGame.professionXP==='object')for(const p of Object.keys(professionXP))if(Number.isFinite(savedGame.professionXP[p]))professionXP[p]=Math.max(0,savedGame.professionXP[p]);activeProfession=['Miner','Blacksmith','Lumberjack','Farmer','Hunter'].includes(savedGame.activeProfession)?savedGame.activeProfession:'Miner';if(Number.isFinite(savedGame.yaw))yaw=savedGame.yaw;if(Number.isFinite(savedGame.pitch))pitch=savedGame.pitch;if(savedGame.selected==='wood'||savedGame.selected==='stone')selected=savedGame.selected}player.position.x=Math.max(WORLD_MIN,Math.min(WORLD_MAX,player.position.x));player.position.z=Math.max(WORLD_MIN,Math.min(WORLD_MAX,player.position.z));updateChunkStreaming(true);
-function updateCamera(){const target=new THREE.Vector3(player.position.x,player.position.y+1.15,player.position.z);const dist=6.5;camera.position.set(target.x+Math.sin(yaw)*Math.cos(pitch)*dist,target.y+Math.sin(-pitch)*dist,target.z+Math.cos(yaw)*Math.cos(pitch)*dist);camera.lookAt(target)}
+// FIRST-PERSON VIEW: hide the full player model and render a compact arm/tool attached to the camera.
+player.visible=false;
+scene.add(camera);
+const fpView=new THREE.Group();
+const fpSleeveMat=new THREE.MeshStandardMaterial({color:0x315d91,roughness:.9});
+const fpSkinMat=new THREE.MeshStandardMaterial({color:0xd7aa83,roughness:.95});
+const fpMetalMat=new THREE.MeshStandardMaterial({color:0xaeb9c6,metalness:.82,roughness:.24});
+const fpWoodMat=new THREE.MeshStandardMaterial({color:0x754322,roughness:.9});
+const fpSleeve=new THREE.Mesh(new THREE.BoxGeometry(.22,.48,.24),fpSleeveMat);
+fpSleeve.position.set(.39,-.34,-.58);fpSleeve.rotation.z=-.24;fpView.add(fpSleeve);
+const fpHand=new THREE.Mesh(new THREE.BoxGeometry(.19,.19,.21),fpSkinMat);
+fpHand.position.set(.39,-.58,-.62);fpView.add(fpHand);
+const fpTool=new THREE.Group();
+const fpHandle=new THREE.Mesh(new THREE.BoxGeometry(.075,.62,.075),fpWoodMat);
+fpHandle.position.set(.42,-.28,-.82);fpHandle.rotation.z=-.28;fpTool.add(fpHandle);
+const fpHead=new THREE.Mesh(new THREE.BoxGeometry(.42,.14,.13),fpMetalMat);
+fpHead.position.set(.47,-.02,-.82);fpHead.rotation.z=-.28;fpTool.add(fpHead);
+fpView.add(fpTool);
+const fpSword=new THREE.Group();
+const fpBlade=new THREE.Mesh(new THREE.BoxGeometry(.105,.72,.065),fpMetalMat);
+fpBlade.position.set(.42,-.08,-.86);fpBlade.rotation.z=-.12;fpSword.add(fpBlade);
+const fpGuard=new THREE.Mesh(new THREE.BoxGeometry(.34,.075,.1),new THREE.MeshStandardMaterial({color:0xc18b39,metalness:.7}));
+fpGuard.position.set(.42,-.48,-.86);fpSword.add(fpGuard);
+fpView.add(fpSword);
+camera.add(fpView);
+function updateCamera(){
+ const eyeY=player.position.y+1.48;
+ camera.position.set(player.position.x,eyeY,player.position.z);
+ const lookDistance=12;
+ camera.lookAt(player.position.x-Math.sin(yaw)*lookDistance,eyeY+Math.sin(pitch)*lookDistance,player.position.z-Math.cos(yaw)*lookDistance);
+ fpSword.visible=swordTier!=='None';
+ fpTool.visible=swordTier==='None';
+}
 const ray=new THREE.Raycaster();function aimed(){ray.setFromCamera(new THREE.Vector2(0,0),camera);return ray.intersectObjects(meshes,false).find(h=>h.distance<7)}
 function targetBlock(){const h=aimed();if(!h)return null;const batch=batches[h.object.userData.type],b=blocks.get(h.object.userData.keys?.[h.instanceId]||batch?.keys[h.instanceId]);if(!b)return null;return {hit:h,pos:new THREE.Vector3(b.x,b.y,b.z).add(h.face.normal)}}
 function requireBlacksmith(){if(activeProfession!=='Blacksmith'){craftMessage('Only the Blacksmith can use the forge and craft gear!');return false}return true}function professionLevel(name){return 1+Math.floor((professionXP[name]||0)/20)}function addProfessionXP(name,amount){professionXP[name]=(professionXP[name]||0)+amount;updateProfession()}function updateProfession(){const xp=professionXP[activeProfession]||0,level=professionLevel(activeProfession);document.querySelector('#professionSelect').value=activeProfession;document.querySelector('#professionInfo').textContent=activeProfession+' · Lv.'+level+' · '+(xp%20)+'/20 XP'}document.querySelector('#professionSelect').onchange=e=>{activeProfession=e.target.value;updateProfession();updateInv();saveGame()};
