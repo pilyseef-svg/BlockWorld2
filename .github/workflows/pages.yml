@@ -5,6 +5,8 @@ on:
     branches: [main]
     paths:
       - 'index.html'
+      - 'src/**'
+      - 'package.json'
       - 'web-prototype/**'
       - '.github/workflows/pages.yml'
   workflow_dispatch:
