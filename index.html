@@ -21,6 +21,15 @@ button:active{background:#527b9e}
 #inventory .bagGroup{margin:8px 0;padding-top:7px;border-top:1px solid #ffffff2b}#inventory .bagGroup>b{font-size:10px;color:#a9d8ff;letter-spacing:.4px;margin-bottom:6px}#inventory .bagGrid{display:grid;grid-template-columns:repeat(2,minmax(104px,1fr));gap:5px}#inventory .bagSlot{position:relative;min-height:48px;padding:7px 7px 5px;background:linear-gradient(145deg,#29465a,#172b3c);border:1px solid #ffffff24;border-radius:8px;color:#eaf5ff;font-size:10px}#inventory .bagSlot strong{float:right;color:#ffe19a;font-size:12px}#inventory .bagSlot small{display:block;color:#a9c4d6;font-size:8px;margin-top:4px}#bagLoadFill{transition:width .2s ease,background .2s ease}</style>
 </head>
 <body>
+<div id="runtimeError" style="display:none;position:fixed;z-index:9999;left:8px;right:8px;top:8px;max-height:38vh;overflow:auto;padding:12px;background:#5b1420;color:#fff;border:2px solid #ff8795;border-radius:10px;font:12px/1.45 monospace;white-space:pre-wrap;pointer-events:auto"><b>BLOCKWORLD2 ERROR</b><div id="runtimeErrorText"></div></div>
+<script>
+(function(){
+ const panel=document.getElementById('runtimeError'),out=document.getElementById('runtimeErrorText');
+ function show(message){panel.style.display='block';out.textContent=String(message).slice(0,1800)}
+ window.addEventListener('error',e=>show((e.message||'Script error')+'\\n'+(e.filename||'')+':'+(e.lineno||'')));
+ window.addEventListener('unhandledrejection',e=>show('Promise error: '+(e.reason?.stack||e.reason||'Unknown error')));
+})();
+</script>
 <div id="game"></div>
 <div id="hud">
 <div id="brand">BLOCKWORLD2</div><div id="status">World 1000 × 1000 · Deep caves to Y-64</div>
