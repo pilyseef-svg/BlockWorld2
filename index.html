@@ -108,6 +108,21 @@ function generateChunk(cx,cz){
  for(let i=0;i<3;i++){for(const [x,z,type] of [[-10,-9,'celestaOre'],[10,10,'voidOre'],[10,-10,'mithrilOre'],[-10,10,'goldOre']]){if(Math.floor(x/CHUNK_SIZE)!==cx||Math.floor(z/CHUNK_SIZE)!==cz)continue;const y=heightAt(x,z)+1+i,k=key(x,y,z);if(!blocks.has(k))blocks.set(k,{x,y,z,type})}}
  // Permanent, deterministic exploration landmarks: regenerated whenever their chunks load.
  const putLandmark=(x,y,z,type)=>{if(Math.floor(x/CHUNK_SIZE)===cx&&Math.floor(z/CHUNK_SIZE)===cz&&x>=WORLD_MIN&&x<=WORLD_MAX&&z>=WORLD_MIN&&z<=WORLD_MAX)blocks.set(key(x,y,z),{x,y,z,type})};
+ // Rare underground deposits: fixed discovery zones inside the deep cave system.
+ // Their positions are deterministic, so the same veins return when a chunk reloads.
+ const rareVeins=[
+  {cx:-8,cy:-20,cz:10,ore:'mithrilOre',points:[[0,3,-5],[1,3,-5],[2,3,-4],[-1,3,-5],[0,4,-5],[1,4,-4]]},
+  {cx:-8,cy:-34,cz:25,ore:'celestaOre',points:[[0,4,-6],[1,4,-6],[2,4,-5],[-1,4,-6],[0,5,-6],[1,5,-5],[-1,5,-5]]},
+  {cx:-8,cy:-49,cz:43,ore:'voidOre',points:[[0,5,-7],[1,5,-7],[2,5,-6],[-1,5,-7],[0,6,-7],[1,6,-6],[-1,6,-6],[0,4,-7]]},
+  {cx:-8,cy:-20,cz:10,ore:'crystalOre',points:[[4,2,0],[4,3,0],[4,4,1],[3,3,1]]}
+ ];
+ for(const vein of rareVeins)for(const [dx,dy,dz] of vein.points){
+  const x=vein.cx+dx,y=vein.cy+dy,z=vein.cz+dz;
+  if(Math.floor(x/CHUNK_SIZE)===cx&&Math.floor(z/CHUNK_SIZE)===cz&&mats[vein.ore]){
+   const k=key(x,y,z);if(!blocks.has(k))blocks.set(k,{x,y,z,type:vein.ore});
+  }
+ }
+
  const buildCabin=(ox,oz)=>{
   const base=Math.round(heightAt(ox+2,oz+2));
   for(let dx=0;dx<5;dx++)for(let dz=0;dz<5;dz++){
