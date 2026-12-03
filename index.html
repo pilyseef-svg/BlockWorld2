@@ -90,16 +90,16 @@ function rebuildType(type){
  const crystal=['crystalOre','mithrilOre','celestaOre','voidOre'].includes(type);
  const metallic=['ironOre','copperOre','goldOre'].includes(type);
  if(crystal||metallic){
-  const shardGeo=crystal?new THREE.ConeGeometry(type==='voidOre'?.27:.23,type==='voidOre'?1.05:.78,5):new THREE.DodecahedronGeometry(.24,0);
+  const shardGeo=crystal?new THREE.ConeGeometry(type==='voidOre' ? 0.27 : 0.23,type==='voidOre' ? 1.05 : 0.78,5):new THREE.DodecahedronGeometry(.24,0);
   const count=entries.length*(crystal?3:2),detail=new THREE.InstancedMesh(shardGeo,mats[type],count),detailKeys=[];
   let n=0;
   entries.forEach(([,b],i)=>{
    const pieces=crystal?3:2;
    for(let j=0;j<pieces;j++){
-    const angle=(i*2.399+j*2.1),radius=crystal?.2:.27;
-    const px=b.x+Math.cos(angle)*radius,py=b.y+(crystal?.35+(j===1?.12:0):.18),pz=b.z+Math.sin(angle)*radius;
-    const scale=crystal?new THREE.Vector3(j===1?.72:.9,.78+(j*.16),j===1?.72:.9):new THREE.Vector3(.9,.7,.82);
-    const q=new THREE.Quaternion().setFromEuler(new THREE.Euler(crystal?-.18+j*.13:0,angle,crystal?.12:0));
+    const angle=(i*2.399+j*2.1),radius=crystal ? 0.2 : 0.27;
+    const px=b.x+Math.cos(angle)*radius,py=b.y+(crystal ? 0.35+(j===1 ? 0.12 : 0) : 0.18),pz=b.z+Math.sin(angle)*radius;
+    const scale=crystal?new THREE.Vector3(j===1 ? 0.72 : 0.9,.78+(j*.16),j===1?.72:.9):new THREE.Vector3(.9,.7,.82);
+    const q=new THREE.Quaternion().setFromEuler(new THREE.Euler(crystal?-.18+j*.13:0,angle,crystal ? 0.12 : 0));
     matrix.compose(new THREE.Vector3(px,py,pz),q,scale);detail.setMatrixAt(n++,matrix);detailKeys.push(keys[i]);
    }
   });
