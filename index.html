@@ -63,6 +63,7 @@ const mats={
  stone:new THREE.MeshStandardMaterial({map:voxelTexture(0x9299a2,17,37),roughness:.96}),
  wood:new THREE.MeshStandardMaterial({map:voxelTexture(0x805735,25,41),roughness:.94}),
  leaf:new THREE.MeshStandardMaterial({map:voxelTexture(0x43894b,28,53),roughness:.95}),
+ glass:new THREE.MeshStandardMaterial({color:0x8ed9ed,metalness:.12,roughness:.12,transparent:true,opacity:.58}),
  sand:new THREE.MeshStandardMaterial({map:voxelTexture(0xd2bd7c,13,67),roughness:1}),
  snow:new THREE.MeshStandardMaterial({map:voxelTexture(0xe8f3fa,10,79),roughness:.9}),
  ironOre:new THREE.MeshStandardMaterial({color:0x777d85,metalness:.75,roughness:.35}),
@@ -113,11 +114,14 @@ function generateChunk(cx,cz){
    const x=ox+dx,z=oz+dz,y=Math.round(heightAt(x,z));
    putLandmark(x,y+1,z,'stone');
    if(dx===0||dx===4||dz===0||dz===4){
-    for(let h=2;h<=4;h++){if(dz===0&&dx===2&&h<=3)continue;putLandmark(x,base+h,z,'wood')}
+    for(let h=2;h<=4;h++){if(dz===0&&dx===2&&h<=3)continue;const windowSpot=h===3&&(((dz===0||dz===4)&&dx===2)||((dx===0||dx===4)&&dz===2));putLandmark(x,base+h,z,windowSpot?'glass':'wood')}
    }
    if(dx===0||dx===4||dz===0||dz===4||dx===2||dz===2)putLandmark(x,base+5,z,'wood');
   }
   for(let dx=1;dx<=3;dx++)for(let dz=1;dz<=3;dz++)putLandmark(ox+dx,base+1,oz+dz,'wood');
+   // Raised wooden ridge and eaves give cabins a more readable roof silhouette.
+   for(let dx=0;dx<5;dx++){putLandmark(ox+dx,base+6,oz,'wood');putLandmark(ox+dx,base+6,oz+4,'wood')}
+   for(let dz=1;dz<4;dz++)putLandmark(ox+2,base+7,oz+dz,'wood');
  };
  // Small forest settlement with two cabins and a stone path.
  if(80>=x0-5&&80<x0+CHUNK_SIZE+5&&80>=z0-5&&80<z0+CHUNK_SIZE+5){
