@@ -70,6 +70,7 @@ function generateChunk(cx,cz){
    for(let dx=-2;dx<=2;dx++)for(let dz=-2;dz<=2;dz++)for(let dy=2;dy<=4;dy++){const lx=x+dx,lz=z+dz;if(Math.floor(lx/CHUNK_SIZE)!==cx||Math.floor(lz/CHUNK_SIZE)!==cz||Math.abs(dx)+Math.abs(dz)+(dy===4?1:0)>=5)continue;const ly=h+dy,k=key(lx,ly,lz);if(!blocks.has(k))blocks.set(k,{x:lx,y:ly,z:lz,type:'leaf'})}
   }
  }}
+ for(let i=0;i<3;i++){for(const [x,z,type] of [[-10,-9,'celestaOre'],[10,10,'voidOre'],[10,-10,'mithrilOre'],[-10,10,'goldOre']]){if(Math.floor(x/CHUNK_SIZE)!==cx||Math.floor(z/CHUNK_SIZE)!==cz)continue;const y=heightAt(x,z)+1+i,k=key(x,y,z);if(!blocks.has(k))blocks.set(k,{x,y,z,type})}}
  for(const [k,b] of worldChanges){const parts=k.split(',');if(parts.length!==3)continue;const x=Number(parts[0]),z=Number(parts[2]);if(Math.floor(x/CHUNK_SIZE)!==cx||Math.floor(z/CHUNK_SIZE)!==cz)continue;if(b===null)blocks.delete(k);else if(b&&Number.isFinite(b.x)&&Number.isFinite(b.y)&&Number.isFinite(b.z)&&mats[b.type])blocks.set(k,b)}
  loadedChunks.add(id);return true;
 }
@@ -81,7 +82,6 @@ function updateChunkStreaming(force=false){
  activeChunkX=cx;activeChunkZ=cz;Object.keys(mats).forEach(rebuildType);
 }
 for(let cx=-CHUNK_RADIUS;cx<=CHUNK_RADIUS;cx++)for(let cz=-CHUNK_RADIUS;cz<=CHUNK_RADIUS;cz++)generateChunk(cx,cz);
-for(let i=0;i<3;i++){for(const [x,z,type] of [[-10,-9,'celestaOre'],[10,10,'voidOre'],[10,-10,'mithrilOre'],[-10,10,'goldOre']]){const y=heightAt(x,z)+1+i,k=key(x,y,z);if(!blocks.has(k))blocks.set(k,{x,y,z,type})}}
 worldReady=true;Object.keys(mats).forEach(rebuildType);
 const player=new THREE.Group();scene.add(player);
 const wildlife=createWildlife(THREE,scene,heightAt);
