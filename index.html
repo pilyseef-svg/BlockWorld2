@@ -71,6 +71,42 @@ function generateChunk(cx,cz){
   }
  }}
  for(let i=0;i<3;i++){for(const [x,z,type] of [[-10,-9,'celestaOre'],[10,10,'voidOre'],[10,-10,'mithrilOre'],[-10,10,'goldOre']]){if(Math.floor(x/CHUNK_SIZE)!==cx||Math.floor(z/CHUNK_SIZE)!==cz)continue;const y=heightAt(x,z)+1+i,k=key(x,y,z);if(!blocks.has(k))blocks.set(k,{x,y,z,type})}}
+ // Permanent, deterministic exploration landmarks: regenerated whenever their chunks load.
+ const putLandmark=(x,y,z,type)=>{if(Math.floor(x/CHUNK_SIZE)===cx&&Math.floor(z/CHUNK_SIZE)===cz&&x>=WORLD_MIN&&x<=WORLD_MAX&&z>=WORLD_MIN&&z<=WORLD_MAX)blocks.set(key(x,y,z),{x,y,z,type})};
+ const buildCabin=(ox,oz)=>{
+  const base=Math.round(heightAt(ox+2,oz+2));
+  for(let dx=0;dx<5;dx++)for(let dz=0;dz<5;dz++){
+   const x=ox+dx,z=oz+dz,y=Math.round(heightAt(x,z));
+   putLandmark(x,y+1,z,'stone');
+   if(dx===0||dx===4||dz===0||dz===4){
+    for(let h=2;h<=4;h++){if(dz===0&&dx===2&&h<=3)continue;putLandmark(x,base+h,z,'wood')}
+   }
+   if(dx===0||dx===4||dz===0||dz===4||dx===2||dz===2)putLandmark(x,base+5,z,'wood');
+  }
+  for(let dx=1;dx<=3;dx++)for(let dz=1;dz<=3;dz++)putLandmark(ox+dx,base+1,oz+dz,'wood');
+ };
+ // Small forest settlement with two cabins and a stone path.
+ if(80>=x0-5&&80<x0+CHUNK_SIZE+5&&80>=z0-5&&80<z0+CHUNK_SIZE+5){
+  buildCabin(76,78);buildCabin(85,78);
+  for(let x=80;x<=84;x++)for(let z=83;z<=85;z++)putLandmark(x,Math.round(heightAt(x,z))+1,z,'stone');
+  putLandmark(83,Math.round(heightAt(83,82))+1,82,'forge');
+ }
+ // Abandoned jungle watchtower ruins.
+ for(let dx=-4;dx<=4;dx++)for(let dz=-4;dz<=4;dz++){
+  const x=-180+dx,z=-180+dz,y=Math.round(heightAt(x,z));
+  if(Math.abs(dx)===4||Math.abs(dz)===4){
+   if((dx+dz)%3!==0)putLandmark(x,y+1,z,'stone');
+   if((dx===-4||dx===4)&&(dz===-4||dz===4))for(let h=2;h<=5;h++)if((h+dx)%2===0)putLandmark(x,y+h,z,'stone');
+  }
+ }
+ // Desert waystation: low stone walls and a wooden shelter.
+ for(let dx=-3;dx<=3;dx++)for(let dz=-3;dz<=3;dz++){
+  const x=220+dx,z=-220+dz,y=Math.round(heightAt(x,z));
+  if(Math.abs(dx)===3||Math.abs(dz)===3)putLandmark(x,y+1,z,'stone');
+ }
+ for(let dx=-1;dx<=1;dx++)for(let dz=-1;dz<=1;dz++){
+  putLandmark(220+dx,Math.round(heightAt(220+dx,-220+dz))+2,-220+dz,'wood');
+ }
  for(const [k,b] of worldChanges){const parts=k.split(',');if(parts.length!==3)continue;const x=Number(parts[0]),z=Number(parts[2]);if(Math.floor(x/CHUNK_SIZE)!==cx||Math.floor(z/CHUNK_SIZE)!==cz)continue;if(b===null)blocks.delete(k);else if(b&&Number.isFinite(b.x)&&Number.isFinite(b.y)&&Number.isFinite(b.z)&&mats[b.type])blocks.set(k,b)}
  loadedChunks.add(id);return true;
 }
