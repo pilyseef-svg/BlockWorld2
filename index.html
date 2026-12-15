@@ -375,7 +375,7 @@ function updateResourceDrops(dt){
  for(let i=resourceDrops.length-1;i>=0;i--){
   const drop=resourceDrops[i],mesh=drop.mesh;drop.phase+=dt*2.4;mesh.rotation.y+=dt*1.4;mesh.position.y=drop.baseY+Math.sin(drop.phase)*.09;
   const dx=mesh.position.x-player.position.x,dz=mesh.position.z-player.position.z,dy=mesh.position.y-(player.position.y+.7);
-  if(dx*dx+dz*dz<1.65*1.65&&Math.abs(dy)<2.2)collectResourceDrop(drop);
+  if(drop.retry>0){drop.retry=Math.max(0,drop.retry-dt);continue}if(dx*dx+dz*dz<1.65*1.65&&Math.abs(dy)<2.2&&!collectResourceDrop(drop))drop.retry=2;
  }
 }
 
