@@ -345,10 +345,9 @@ function updateCamera(){
 }
 const ray=new THREE.Raycaster();function aimed(){ray.setFromCamera(new THREE.Vector2(0,0),camera);return ray.intersectObjects(meshes,false).find(h=>h.distance<7)}
 function targetBlock(){const h=aimed();if(!h)return null;const batch=batches[h.object.userData.type],b=blocks.get(h.object.userData.keys?.[h.instanceId]||batch?.keys[h.instanceId]);if(!b)return null;return {hit:h,pos:new THREE.Vector3(b.x,b.y,b.z).add(h.face.normal)}}
-if(Array.isArray(savedGame?.drops))for(const d of savedGame.drops){if(d&&dropMaterials[d.item]&&[d.x,d.y,d.z].every(Number.isFinite))spawnResourceDrop(d.item,d.x,d.y-.42,d.z)}
-
 const resourceDrops=[];
 const dropMaterials={wood:mats.wood,stone:mats.stone,fiber:mats.leaf,ironOre:mats.ironOre,copperOre:mats.copperOre,crystalOre:mats.crystalOre,goldOre:mats.goldOre,mithrilOre:mats.mithrilOre,celestaOre:mats.celestaOre,voidOre:mats.voidOre};
+if(Array.isArray(savedGame?.drops))for(const d of savedGame.drops){if(d&&dropMaterials[d.item]&&[d.x,d.y,d.z].every(Number.isFinite))spawnResourceDrop(d.item,d.x,d.y-.42,d.z)}
 function spawnResourceDrop(item,x,y,z){
  const material=dropMaterials[item];if(!material)return;
  const geometry=['crystalOre','mithrilOre','celestaOre','voidOre'].includes(item)?new THREE.OctahedronGeometry(.23,0):new THREE.BoxGeometry(.3,.3,.3);
