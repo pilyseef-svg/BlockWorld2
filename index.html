@@ -178,7 +178,8 @@ function caveAt(x,y,z){const chambers=[{x:-8,y:-6,z:-7,r:3.2},{x:8,y:-6,z:7,r:3.
 const WORLD_SIZE=1000,WORLD_MIN=-500,WORLD_MAX=499,CHUNK_SIZE=16,CHUNK_RADIUS=IS_MOBILE?1:2;
 let savedGame=null;try{savedGame=JSON.parse(localStorage.getItem('blockworld2-save')||'null')}catch(e){}
 if(savedGame?.changes&&Array.isArray(savedGame.changes)){for(const entry of savedGame.changes){if(Array.isArray(entry)&&entry.length===2)worldChanges.set(entry[0],entry[1])}}
-const loadedChunks=new Set();let activeChunkX=NaN,activeChunkZ=NaN;
+const loadedChunks=new Set(),queuedChunks=new Set(),chunkQueue=[],dirtyTypes=new Set();
+let activeChunkX=0,activeChunkZ=0;
 const chunkKey=(cx,cz)=>cx+','+cz;
 function generateChunk(cx,cz){
  const id=chunkKey(cx,cz);if(loadedChunks.has(id))return false;
@@ -257,15 +258,22 @@ function generateChunk(cx,cz){
  for(const [k,b] of worldChanges){const parts=k.split(',');if(parts.length!==3)continue;const x=Number(parts[0]),z=Number(parts[2]);if(Math.floor(x/CHUNK_SIZE)!==cx||Math.floor(z/CHUNK_SIZE)!==cz)continue;if(b===null)blocks.delete(k);else if(b&&Number.isFinite(b.x)&&Number.isFinite(b.y)&&Number.isFinite(b.z)&&mats[b.type])blocks.set(k,b)}
  loadedChunks.add(id);return true;
 }
-function unloadChunk(cx,cz){const x0=cx*CHUNK_SIZE,z0=cz*CHUNK_SIZE;for(let x=x0;x<x0+CHUNK_SIZE;x++)for(let z=z0;z<z0+CHUNK_SIZE;z++)for(let y=-64;y<18;y++)blocks.delete(key(x,y,z));loadedChunks.delete(chunkKey(cx,cz))}
+function unloadChunk(cx,cz){const x0=cx*CHUNK_SIZE,z0=cz*CHUNK_SIZE;for(let x=x0;x<x0+CHUNK_SIZE;x++)for(let z=z0;z<z0+CHUNK_SIZE;z++)for(let y=-64;y<18;y++)blocks.delete(key(x,y,z));loadedChunks.delete(chunkKey(cx,cz));Object.keys(mats).forEach(t=>dirtyTypes.add(t))}
 function updateChunkStreaming(force=false){
  const cx=Math.floor(player.position.x/CHUNK_SIZE),cz=Math.floor(player.position.z/CHUNK_SIZE);if(!force&&cx===activeChunkX&&cz===activeChunkZ)return;
- const desired=new Set();for(let dx=-CHUNK_RADIUS;dx<=CHUNK_RADIUS;dx++)for(let dz=-CHUNK_RADIUS;dz<=CHUNK_RADIUS;dz++){const x=cx+dx,z=cz+dz;const minChunk=Math.floor(WORLD_MIN/CHUNK_SIZE),maxChunk=Math.floor(WORLD_MAX/CHUNK_SIZE);if(x<minChunk||x>maxChunk||z<minChunk||z>maxChunk)continue;desired.add(chunkKey(x,z));generateChunk(x,z)}
+ const desired=new Set();for(let dx=-CHUNK_RADIUS;dx<=CHUNK_RADIUS;dx++)for(let dz=-CHUNK_RADIUS;dz<=CHUNK_RADIUS;dz++){const x=cx+dx,z=cz+dz;const minChunk=Math.floor(WORLD_MIN/CHUNK_SIZE),maxChunk=Math.floor(WORLD_MAX/CHUNK_SIZE);if(x<minChunk||x>maxChunk||z<minChunk||z>maxChunk)continue;const id=chunkKey(x,z);desired.add(id);if(!loadedChunks.has(id)&&!queuedChunks.has(id)){chunkQueue.push({x,z});queuedChunks.add(id)}}
  for(const id of Array.from(loadedChunks)){if(!desired.has(id)){const [x,z]=id.split(',').map(Number);unloadChunk(x,z)}}
- activeChunkX=cx;activeChunkZ=cz;Object.keys(mats).forEach(rebuildType);
+ activeChunkX=cx;activeChunkZ=cz;
 }
-for(let cx=-CHUNK_RADIUS;cx<=CHUNK_RADIUS;cx++)for(let cz=-CHUNK_RADIUS;cz<=CHUNK_RADIUS;cz++)generateChunk(cx,cz);
-worldReady=true;Object.keys(mats).forEach(rebuildType);
+function processChunkStreaming(){
+ // Spread world generation and mesh rebuilding over separate animation frames.
+ const next=chunkQueue.shift();
+ if(next){const id=chunkKey(next.x,next.z);queuedChunks.delete(id);generateChunk(next.x,next.z);Object.keys(mats).forEach(t=>dirtyTypes.add(t))}
+ const type=dirtyTypes.values().next().value;
+ if(type!==undefined){dirtyTypes.delete(type);rebuildType(type)}
+}
+for(let dx=-CHUNK_RADIUS;dx<=CHUNK_RADIUS;dx++)for(let dz=-CHUNK_RADIUS;dz<=CHUNK_RADIUS;dz++){const x=dx,z=dz,id=chunkKey(x,z);chunkQueue.push({x,z});queuedChunks.add(id)}
+worldReady=true;
 const player=new THREE.Group();scene.add(player);
 const wildlife=createWildlife(THREE,scene,heightAt);
 const enemies=createEnemies(THREE,scene,heightAt);
@@ -353,7 +361,7 @@ pad.addEventListener('pointerdown',e=>{active=true;pad.setPointerCapture(e.point
 let lookId=null,lastX=0,lastY=0;renderer.domElement.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&e.button!==0)return;lookId=e.pointerId;lastX=e.clientX;lastY=e.clientY;renderer.domElement.setPointerCapture(e.pointerId);e.preventDefault()});renderer.domElement.addEventListener('pointermove',e=>{if(lookId!==e.pointerId)return;const dx=e.clientX-lastX,dy=e.clientY-lastY;lastX=e.clientX;lastY=e.clientY;yaw-=dx*.0032;pitch=Math.max(-1.05,Math.min(.9,pitch-dy*.0028));e.preventDefault()});renderer.domElement.addEventListener('pointerup',e=>{if(lookId===e.pointerId)lookId=null});renderer.domElement.addEventListener('pointercancel',e=>{if(lookId===e.pointerId)lookId=null});
 const clock=new THREE.Clock();
 function animate(){const dt=Math.min(clock.getDelta(),.04);survivalClock+=dt;const dayPhase=(clock.elapsedTime%180)/180*Math.PI*2;const daylight=Math.max(0,Math.sin(dayPhase));const night=1-daylight;sun.position.set(Math.cos(dayPhase)*22,Math.max(2,Math.sin(dayPhase)*30),Math.sin(dayPhase)*9);sun.intensity=.12+2.08*daylight;hemi.intensity=.45+1.55*daylight;const skyDay=new THREE.Color(0x9bc5df),skyNight=new THREE.Color(0x101b35);scene.background.copy(skyNight).lerp(skyDay,Math.min(1,daylight*.95+.05));scene.fog.color.copy(scene.background);const currentBiome=biomeAt(player.position.x,player.position.z);temperature=10+20*daylight+(currentBiome==='desert'?12:currentBiome==='snow'||currentBiome==='mountains'?-12:currentBiome==='jungle'?3:0);document.querySelector('#biomeLabel').textContent=biomeName(currentBiome);const caveNear=Math.min(Math.hypot(player.position.x+8,player.position.z+7),Math.hypot(player.position.x-8,player.position.z-7))<3.2;document.querySelector('#caveHint').textContent=caveNear?'Cave entrance nearby':'No cave nearby';document.querySelector('#worldTime').textContent=daylight>.55?'Day':daylight>.08?'Sunrise / Sunset':'Night';if(survivalClock>10){hunger=Math.max(0,hunger-dt*.045);thirst=Math.max(0,thirst-dt*.075);if(dirMoving())fatigue=Math.min(100,fatigue+dt*.22);else fatigue=Math.max(0,fatigue-dt*.10);if(temperature<12){illnessTimer+=dt;if(illnessTimer>25){disease='Hypothermia';illness=true}}else if(temperature>32){illnessTimer+=dt;if(illnessTimer>25){disease='Heatstroke';illness=true}}else if(hunger<15||thirst<15){illnessTimer+=dt;if(illnessTimer>35){disease='Fever';illness=true}}else if(illnessTimer>0){illnessTimer=Math.max(0,illnessTimer-dt*.35);if(illnessTimer===0&&disease!=='Healthy'){disease='Healthy';illness=false}}if(disease==='Healthy'&&temperature<14&&Math.random()<dt*.001){disease='CommonCold';illness=true}if(disease==='Healthy'&&hunger<30&&thirst<30&&Math.random()<dt*.0003){disease='Infection';illness=true}}if(survivalClock>1){survivalClock=0;updateSurvival()}const forward=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw));const right=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));const dir=forward.multiplyScalar(-moveY).add(right.multiplyScalar(moveX));if(dir.lengthSq()>0){dir.normalize();const swing=Math.sin(clock.elapsedTime*10)*.55;arms[0].rotation.x=swing;arms[1].rotation.x=-swing;legs[0].rotation.x=-swing;legs[1].rotation.x=swing;const survivalSpeed=(hunger<20||thirst<20||fatigue>85||illness||temperature<14||temperature>30)?.62:1;const nx=player.position.x+dir.x*dt*4.2*survivalSpeed,nz=player.position.z+dir.z*dt*4.2*survivalSpeed;if(canMoveTo(nx,player.position.z))player.position.x=nx;if(canMoveTo(player.position.x,nz))player.position.z=nz;player.rotation.y=Math.atan2(dir.x,dir.z)}else{arms.forEach(a=>a.rotation.x*=.8);legs.forEach(l=>l.rotation.x*=.8)}
-player.position.x=Math.max(WORLD_MIN,Math.min(WORLD_MAX,player.position.x));player.position.z=Math.max(WORLD_MIN,Math.min(WORLD_MAX,player.position.z));updateChunkStreaming();vy-=18*dt;player.position.y+=vy*dt;const ground=groundAt(player.position.x,player.position.z);if(player.position.y<=ground){player.position.y=ground;vy=0;onGround=true}else onGround=false;
+player.position.x=Math.max(WORLD_MIN,Math.min(WORLD_MAX,player.position.x));player.position.z=Math.max(WORLD_MIN,Math.min(WORLD_MAX,player.position.z));updateChunkStreaming();processChunkStreaming();vy-=18*dt;player.position.y+=vy*dt;const ground=groundAt(player.position.x,player.position.z);if(player.position.y<=ground){player.position.y=ground;vy=0;onGround=true}else onGround=false;
 updateCamera();wildlife.update(dt);nearbyEnemies=enemies.update(dt,player,daylight<.15,hurtPlayer);renderer.render(scene,camera)}
 
 const moreToggle=document.querySelector('#moreToggle'),moreActions=document.querySelector('#moreActions');
