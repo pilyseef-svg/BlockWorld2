@@ -96,12 +96,12 @@ import * as THREE from 'three';
 import { createWildlife } from './src/world-life.js';
 import { createEnemies } from './src/enemies.js';
 const root=document.querySelector('#game');
-const scene=new THREE.Scene(); scene.background=new THREE.Color(0x9bc5df); scene.fog=new THREE.Fog(0x9bc5df,38,105);
+const scene=new THREE.Scene(); scene.background=new THREE.Color(0x9bc5df); scene.fog=new THREE.Fog(0x9bc5df,30,72);
 const camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,120);
 const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
-const IS_MOBILE=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent);renderer.setPixelRatio(Math.min(devicePixelRatio,IS_MOBILE?1.2:1.35));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;root.appendChild(renderer.domElement);
+const IS_MOBILE=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent);renderer.setPixelRatio(Math.min(devicePixelRatio,IS_MOBILE?0.85:1.25));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=!IS_MOBILE;renderer.shadowMap.type=THREE.PCFShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;root.appendChild(renderer.domElement);
 const hemi=new THREE.HemisphereLight(0xe4f5ff,0x64744c,2);scene.add(hemi);
-const sun=new THREE.DirectionalLight(0xfff2d7,2.2);sun.position.set(-12,22,9);sun.castShadow=true;sun.shadow.mapSize.set(IS_MOBILE?1024:1536,IS_MOBILE?1024:1536);sun.shadow.camera.left=-24;sun.shadow.camera.right=24;sun.shadow.camera.top=24;sun.shadow.camera.bottom=-24;sun.shadow.bias=-0.00035;sun.shadow.radius=4;scene.add(sun);
+const sun=new THREE.DirectionalLight(0xfff2d7,2.2);sun.position.set(-12,22,9);sun.castShadow=!IS_MOBILE;sun.shadow.mapSize.set(IS_MOBILE?512:1536,IS_MOBILE?512:1536);sun.shadow.camera.left=-24;sun.shadow.camera.right=24;sun.shadow.camera.top=24;sun.shadow.camera.bottom=-24;sun.shadow.bias=-0.00035;sun.shadow.radius=4;scene.add(sun);
 function voxelTexture(hex,spread=18,seed=1){
  const size=64,canvas=document.createElement('canvas');canvas.width=canvas.height=size;
  const ctx=canvas.getContext('2d'),image=ctx.createImageData(size,size),base=new THREE.Color(hex);
@@ -145,11 +145,11 @@ function rebuildType(type){
  const keys=entries.map(([k])=>k),matrix=new THREE.Matrix4();
  const mesh=new THREE.InstancedMesh(geo,mats[type],entries.length);
  entries.forEach(([,b],i)=>{matrix.makeTranslation(b.x,b.y,b.z);mesh.setMatrixAt(i,matrix)});
- mesh.instanceMatrix.needsUpdate=true;mesh.castShadow=!IS_MOBILE;mesh.receiveShadow=true;mesh.userData.type=type;mesh.computeBoundingSphere();scene.add(mesh);
+ mesh.instanceMatrix.needsUpdate=true;mesh.castShadow=false;mesh.receiveShadow=!IS_MOBILE;mesh.userData.type=type;mesh.computeBoundingSphere();scene.add(mesh);
  const decor=[];
  const crystal=['crystalOre','mithrilOre','celestaOre','voidOre'].includes(type);
  const metallic=['ironOre','copperOre','goldOre'].includes(type);
- if(crystal||metallic){
+ if(!IS_MOBILE&&(crystal||metallic)){
   const shardGeo=crystal?new THREE.ConeGeometry(type==='voidOre' ? 0.27 : 0.23,type==='voidOre' ? 1.05 : 0.78,5):new THREE.DodecahedronGeometry(.24,0);
   const count=entries.length*(crystal?3:2),detail=new THREE.InstancedMesh(shardGeo,mats[type],count),detailKeys=[];
   let n=0;
@@ -163,7 +163,7 @@ function rebuildType(type){
     matrix.compose(new THREE.Vector3(px,py,pz),q,scale);detail.setMatrixAt(n++,matrix);detailKeys.push(keys[i]);
    }
   });
-  detail.count=n;detail.instanceMatrix.needsUpdate=true;detail.castShadow=!IS_MOBILE;detail.receiveShadow=true;detail.userData.type=type;detail.computeBoundingSphere();scene.add(detail);decor.push(detail);
+  detail.count=n;detail.instanceMatrix.needsUpdate=true;detail.castShadow=false;detail.receiveShadow=!IS_MOBILE;detail.userData.type=type;detail.computeBoundingSphere();scene.add(detail);decor.push(detail);
  }
  batches[type]={mesh,decor,keys};
  if(decor.length)decor[0].userData.keys=entries.flatMap(([k])=>Array(crystal?3:2).fill(k));
@@ -175,7 +175,7 @@ function heightAt(x,z){const rolling=Math.sin(x*.28)*1.2+Math.cos(z*.25)*1.1+Mat
 function biomeAt(x,z){if(x>=5&&z<=-3)return 'desert';if(x<=-5&&z>=3)return 'snow';if(x>=120&&z>=120)return 'mountains';if(x<=-120&&z<=-120)return 'jungle';return 'forest'}
 function biomeName(b){return b==='desert'?'Desert':b==='snow'?'Snowy Tundra':b==='mountains'?'Mountain Highlands':b==='jungle'?'Dense Jungle':'Forest'}
 function caveAt(x,y,z){const chambers=[{x:-8,y:-6,z:-7,r:3.2},{x:8,y:-6,z:7,r:3.2},{x:-8,y:-20,z:10,r:5.2},{x:-8,y:-34,z:25,r:6.2},{x:-8,y:-49,z:43,r:7.2}];for(const p of chambers)if(((x-p.x)/1.15)**2+((y-p.y)/.9)**2+((z-p.z)/1.15)**2< p.r*p.r)return true;const ax=-8,ay=-6,az=-7,bx=8,by=-6,bz=7,vx=bx-ax,vy=by-ay,vz=bz-az,t=Math.max(0,Math.min(1,((x-ax)*vx+(y-ay)*vy+(z-az)*vz)/(vx*vx+vy*vy+vz*vz))),dx=x-(ax+t*vx),dy=y-(ay+t*vy),dz=z-(az+t*vz);if(dx*dx+dy*dy+dz*dz<1.45*1.45)return true;const tx=-8,ty=-8,tz=-7,ex=-8,ey=-51,ez=48,vx2=ex-tx,vy2=ey-ty,vz2=ez-tz,tt=Math.max(0,Math.min(1,((x-tx)*vx2+(y-ty)*vy2+(z-tz)*vz2)/(vx2*vx2+vy2*vy2+vz2*vz2))),qx=x-(tx+tt*vx2),qy=y-(ty+tt*vy2),qz=z-(tz+tt*vz2);if(qx*qx/2.25+qy*qy/3.2+qz*qz/2.25<1)return true;for(const p of [{x:-8,z:-7},{x:8,z:7}])if((x-p.x)**2+(z-p.z)**2<1.15*1.15&&y>=-10&&y<heightAt(x,z)-1)return true;return false}
-const WORLD_SIZE=1000,WORLD_MIN=-500,WORLD_MAX=499,CHUNK_SIZE=16,CHUNK_RADIUS=2;
+const WORLD_SIZE=1000,WORLD_MIN=-500,WORLD_MAX=499,CHUNK_SIZE=16,CHUNK_RADIUS=IS_MOBILE?1:2;
 let savedGame=null;try{savedGame=JSON.parse(localStorage.getItem('blockworld2-save')||'null')}catch(e){}
 if(savedGame?.changes&&Array.isArray(savedGame.changes)){for(const entry of savedGame.changes){if(Array.isArray(entry)&&entry.length===2)worldChanges.set(entry[0],entry[1])}}
 const loadedChunks=new Set();let activeChunkX=NaN,activeChunkZ=NaN;
@@ -189,7 +189,7 @@ function generateChunk(cx,cz){
    if(y<h-2){const n=Math.abs(Math.sin(x*91.7+y*37.1+z*17.3)*43758.5453)%1;if(y<-52&&n>.982)type='voidOre';else if(y<-43&&n>.976)type='celestaOre';else if(y<-34&&n>.972)type='mithrilOre';else if(y<-24&&n>.968)type='goldOre';else if(y<-15&&n>.955)type='crystalOre';else if(n>.94)type='copperOre';else if(n>.91)type='ironOre'}
    const k=key(x,y,z);if(!blocks.has(k))blocks.set(k,{x,y,z,type});
   }
-  if((biome==='forest'&&(Math.abs(x*7+z*13)%65===0)||biome==='jungle'&&(Math.abs(x*7+z*13)%24===0))&&h>0){for(let y=1;y<=3;y++){const k=key(x,h+y,z);if(!blocks.has(k))blocks.set(k,{x,y:h+y,z,type:'wood'})}
+  if((biome==='forest'&&(Math.abs(x*7+z*13)%110===0)||biome==='jungle'&&(Math.abs(x*7+z*13)%42===0))&&h>0){for(let y=1;y<=3;y++){const k=key(x,h+y,z);if(!blocks.has(k))blocks.set(k,{x,y:h+y,z,type:'wood'})}
    for(let dx=-2;dx<=2;dx++)for(let dz=-2;dz<=2;dz++)for(let dy=2;dy<=4;dy++){const lx=x+dx,lz=z+dz;if(Math.floor(lx/CHUNK_SIZE)!==cx||Math.floor(lz/CHUNK_SIZE)!==cz||Math.abs(dx)+Math.abs(dz)+(dy===4?1:0)>=5)continue;const ly=h+dy,k=key(lx,ly,lz);if(!blocks.has(k))blocks.set(k,{x:lx,y:ly,z:lz,type:'leaf'})}
    // A narrower crown cap gives each tree a rounded, layered canopy silhouette.
    for(let dx=-1;dx<=1;dx++)for(let dz=-1;dz<=1;dz++){const lx=x+dx,lz=z+dz,ly=h+5,k=key(lx,ly,lz);if(Math.floor(lx/CHUNK_SIZE)===cx&&Math.floor(lz/CHUNK_SIZE)===cz&&!blocks.has(k))blocks.set(k,{x:lx,y:ly,z:lz,type:'leaf'})}
@@ -369,8 +369,8 @@ const closeWindows=()=>document.querySelectorAll('.bw-window.open').forEach(w=>w
 document.querySelectorAll('#bwNav [data-window]').forEach(btn=>btn.addEventListener('click',()=>{const panel=document.getElementById(btn.dataset.window),wasOpen=panel.classList.contains('open');closeWindows();if(!wasOpen)panel.classList.add('open')}));
 document.querySelectorAll('.bw-window [data-close]').forEach(btn=>btn.addEventListener('click',closeWindows));
 document.getElementById('bwQuality').addEventListener('change',e=>{
- const mode=e.target.value,cap=mode==='performance'?(IS_MOBILE?1:1.2):mode==='quality'?(IS_MOBILE?1.35:1.7):(IS_MOBILE?1.2:1.45);
- renderer.setPixelRatio(Math.min(devicePixelRatio,cap));renderer.shadowMap.enabled=mode!=='performance'&&!IS_MOBILE;
+ const mode=e.target.value,cap=mode==='performance'?(IS_MOBILE?0.7:1.0):mode==='quality'?(IS_MOBILE?1.0:1.5):(IS_MOBILE?0.85:1.2);
+ renderer.setPixelRatio(Math.min(devicePixelRatio,cap));renderer.shadowMap.enabled=!IS_MOBILE&&mode!=='performance';
  sun.castShadow=renderer.shadowMap.enabled;renderer.setSize(innerWidth,innerHeight);
  document.getElementById('bwQualityNote').textContent=mode==='performance'?'Reduced rendering cost; mobile shadows disabled.':mode==='quality'?'Higher render resolution; may reduce frame rate.':'Balanced rendering settings.';
 });
